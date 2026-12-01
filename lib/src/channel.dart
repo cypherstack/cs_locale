@@ -17,11 +17,20 @@ Future<void>? _asked;
 /// nobody listens.
 Future<void> watch(void Function() onChange) {
   _watchers.add(onChange);
-  return _asked ??= _ask().onError<Object>((error, stackTrace) {
-    // The next to join asks again.
-    _asked = null;
+  final asked = _asked;
+  if (asked != null) {
+    return asked;
+  }
+  late final Future<void> asking;
+  asking = _ask().onError<Object>((error, stackTrace) {
+    // The next to join asks again, unless the native side was asked again
+    // already: the watchers can leave and join while an ask goes unanswered.
+    if (identical(_asked, asking)) {
+      _asked = null;
+    }
     return Future.error(error, stackTrace);
   });
+  return _asked = asking;
 }
 
 Future<void> _ask() async {

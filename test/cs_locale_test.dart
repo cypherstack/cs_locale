@@ -815,6 +815,41 @@ void main() {
       expect(asked, ['watch', 'unwatch']);
     });
 
+    test('is not asked again after an earlier ask fails late', () async {
+      final answers = <Completer<Object?>>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        asked.add(call.method);
+        if (call.method != 'watch') {
+          return null;
+        }
+        final answer = Completer<Object?>();
+        answers.add(answer);
+        return answer.future;
+      });
+      void onFirst() {}
+      void onSecond() {}
+
+      // The first ask is still unanswered when its watcher leaves and joins
+      // again, which asks a second time.
+      final first = watch(onFirst);
+      await pumpEventQueue();
+      await unwatch(onFirst);
+      final second = watch(onFirst);
+      await pumpEventQueue();
+      answers[0].completeError(PlatformException(code: 'unavailable'));
+      answers[1].complete(null);
+      await expectLater(first, throwsA(isA<PlatformException>()));
+      await second;
+
+      final third = watch(onSecond);
+      await pumpEventQueue();
+      expect(asked, ['watch', 'unwatch', 'watch']);
+
+      await third;
+      await unwatch(onFirst);
+      await unwatch(onSecond);
+    });
+
     test('keeps announcing to one follower when another leaves', () async {
       final reported = <LocaleSettings>[];
       final staying = follower.settings.listen(reported.add);
