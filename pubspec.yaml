@@ -1,0 +1,39 @@
+name: cs_locale
+description: "Reads the device's locale settings from the operating system and tells when they change."
+version: 0.0.1
+repository: https://github.com/cypherstack/cs_locale
+
+environment:
+  sdk: ^3.10.0
+  # The Android build relies on Flutter applying the Kotlin plugin. Flutter's
+  # history has that from this version on. Older versions were not tried.
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  ffi: ^2.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  mocktail: ^1.0.4
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.cypherstack.cs_locale
+        pluginClass: CsLocalePlugin
+      ios:
+        pluginClass: CsLocalePlugin
+        sharedDarwinSource: true
+      macos:
+        pluginClass: CsLocalePlugin
+        sharedDarwinSource: true
+      windows:
+        pluginClass: CsLocalePluginCApi
+      linux:
+        dartPluginClass: CsLocaleLinux
+        dartFileName: src/linux.dart
