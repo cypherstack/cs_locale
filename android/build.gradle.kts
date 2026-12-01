@@ -1,19 +1,6 @@
 group = "com.cypherstack.cs_locale"
 version = "1.0-SNAPSHOT"
 
-buildscript {
-    val kotlinVersion = "2.4.20"
-    repositories {
-        google()
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath("com.android.tools.build:gradle:9.3.1")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
-    }
-}
-
 allprojects {
     repositories {
         google()
@@ -21,6 +8,10 @@ allprojects {
     }
 }
 
+// The Android Gradle plugin and Kotlin are the app's. A buildscript block
+// pinning them here compiles this script against the pinned Android Gradle
+// plugin, so an app on an older one fails to configure the plugin: under AGP
+// 9.1.1 the source sets below don't cast to 9.3.1's types.
 plugins {
     id("com.android.library")
 }
