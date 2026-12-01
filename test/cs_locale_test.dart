@@ -447,6 +447,29 @@ void main() {
       expect(separators, [',', '.']);
       expect(languages, ['de', 'fr']);
     });
+
+    test('of one list of values are reported when its values change', () async {
+      final sizes = <List<int>?>[];
+      final subscription = _LocaleOf(
+        follower,
+      ).select((settings) => settings.groupSizes).listen(sizes.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue();
+
+      // Each read brings a new list, here with the same sizes.
+      system = _germanWithDots;
+      await systemAnnounces();
+      system = {
+        ..._german,
+        'groupSizes': [3, 2],
+      };
+      await systemAnnounces();
+
+      expect(sizes, [
+        [3],
+        [3, 2],
+      ]);
+    });
   });
 
   group('a read', () {

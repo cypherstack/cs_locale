@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'src/follower.dart';
 import 'src/locale_settings.dart';
 import 'src/no_system.dart' if (dart.library.io) 'src/system.dart';
@@ -46,7 +48,8 @@ class CsLocale {
   Stream<LocaleSettings> get settings => _system.settings;
 
   /// One [value] of the [settings]: as it is when listening starts, then
-  /// again each time it changes.
+  /// again each time it changes. A list, like the group sizes, changes when
+  /// its values do.
   ///
   /// ```dart
   /// locale.select((settings) => settings.decimalSeparator);
@@ -55,5 +58,10 @@ class CsLocale {
   /// Each call makes a new stream, so keep the stream rather than calling
   /// this while building a widget.
   Stream<T> select<T>(T Function(LocaleSettings settings) value) =>
-      settings.map(value).distinct();
+      settings.map(value).distinct(_same);
 }
+
+/// Each read brings new lists, so lists are compared by their values.
+bool _same(Object? previous, Object? next) => previous is List && next is List
+    ? listEquals(previous, next)
+    : previous == next;
