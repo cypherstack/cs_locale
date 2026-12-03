@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'cs_locale'
-  s.version          = '0.0.1'
+  s.version          = '0.1.0'
   s.summary          = "Tells Flutter when the device's locale settings change."
   s.description      = <<-DESC
 The iOS and macOS side of the cs_locale Flutter plugin. It announces changes to
