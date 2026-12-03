@@ -1,6 +1,6 @@
 name: cs_locale
 description: "Reads the device's locale settings from the operating system and tells when they change."
-version: 0.0.1
+version: 0.1.0
 repository: https://github.com/cypherstack/cs_locale
 
 environment:
