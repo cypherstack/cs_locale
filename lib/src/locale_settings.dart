@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+import 'group_sizes.dart';
+
 /// The device's locale settings at one moment.
 ///
 /// A value is null where the system has no answer.
@@ -64,7 +66,7 @@ final class LocaleSettings {
   /// 1234,567.
   ///
   /// Empty where the number format writes numbers ungrouped.
-  final List<int>? groupSizes;
+  final GroupSizes? groupSizes;
 
   @override
   bool operator ==(Object other) =>
@@ -74,7 +76,7 @@ final class LocaleSettings {
       other.systemLanguage == systemLanguage &&
       other.decimalSeparator == decimalSeparator &&
       other.groupingSeparator == groupingSeparator &&
-      listEquals(other.groupSizes, groupSizes);
+      other.groupSizes == groupSizes;
 
   @override
   int get hashCode => Object.hash(
@@ -83,7 +85,7 @@ final class LocaleSettings {
     systemLanguage,
     decimalSeparator,
     groupingSeparator,
-    groupSizes == null ? null : Object.hashAll(groupSizes!),
+    groupSizes,
   );
 
   @override

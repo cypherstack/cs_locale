@@ -40,6 +40,10 @@ nearest the decimal separator first, and the last size repeats: `[3]` writes
 digits left over in one group, as Windows can be set to: `[3, 0]` writes
 1234,567. A separator alone can't tell those apart.
 
+It is a `GroupSizes`, read as a list is: by index, in a loop, with `length`
+and `isEmpty`. Unlike two lists, two of them are equal when their sizes are,
+so they compare as the other values do, also in a record.
+
 On Android `current` throws where the plugin's native side can't be
 reached, as in a build without it. The other platforms read without it. The
 streams report a read that fails as an error, and also a system whose
@@ -60,7 +64,14 @@ is told, and still gets the settings as they are. Following the system is
 tried again when the next listener joins.
 
 `select` makes a new stream on each call. Keep the stream rather than
-calling it while building a widget.
+calling it while building a widget. To follow several values at once,
+select a record:
+
+```dart
+final grouping = locale.select(
+  (settings) => (settings.groupingSeparator, settings.groupSizes),
+);
+```
 
 ## The two languages
 

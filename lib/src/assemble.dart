@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'group_sizes.dart';
 import 'locale_name.dart';
 import 'locale_settings.dart';
 
@@ -36,7 +37,7 @@ LocaleSettings settingsOf({
         : Locale(systemLanguageCode).languageCode,
     decimalSeparator: nonEmpty(decimalSeparator),
     groupingSeparator: sizes != null && sizes.isEmpty ? '' : groupingSeparator,
-    groupSizes: sizes,
+    groupSizes: sizes == null ? null : GroupSizes(sizes),
   );
 }
 

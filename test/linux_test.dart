@@ -119,7 +119,7 @@ void main() {
           systemLanguage: 'en',
           decimalSeparator: ',',
           groupingSeparator: '.',
-          groupSizes: [3],
+          groupSizes: GroupSizes([3]),
         ),
       );
       expect(settings.appLanguage, 'en');
@@ -163,7 +163,7 @@ void main() {
             systemLanguage: 'en',
             decimalSeparator: '.',
             groupingSeparator: '',
-            groupSizes: [],
+            groupSizes: GroupSizes([]),
           ),
           reason: 'read ${i + 1}',
         );
@@ -291,7 +291,7 @@ void main() {
           const LocaleSettings(
             decimalSeparator: '.',
             groupingSeparator: '',
-            groupSizes: [],
+            groupSizes: GroupSizes([]),
           ),
           reason: name,
         );
@@ -393,7 +393,7 @@ void main() {
           systemLanguage: 'en',
           decimalSeparator: ',',
           groupingSeparator: ' ',
-          groupSizes: [3],
+          groupSizes: GroupSizes([3]),
         ),
       );
     });

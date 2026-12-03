@@ -39,14 +39,14 @@ const _germanSettings = LocaleSettings(
   systemLanguage: 'de',
   decimalSeparator: ',',
   groupingSeparator: '.',
-  groupSizes: [3],
+  groupSizes: GroupSizes([3]),
 );
 const _americanSettings = LocaleSettings(
   locale: Locale('en', 'US'),
   systemLanguage: 'en',
   decimalSeparator: '.',
   groupingSeparator: ',',
-  groupSizes: [3],
+  groupSizes: GroupSizes([3]),
 );
 
 /// A `CsLocale` whose settings the test chooses, replaced the way an app's
@@ -447,6 +447,77 @@ void main() {
       expect(separators, [',', '.']);
       expect(languages, ['de', 'fr']);
     });
+
+    test('of one list of values are reported when its values change', () async {
+      final sizes = <List<int>?>[];
+      final subscription = _LocaleOf(
+        follower,
+      ).select((settings) => settings.groupSizes?.toList()).listen(sizes.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue();
+
+      // The function makes a new list each time, here with the same sizes.
+      system = _germanWithDots;
+      await systemAnnounces();
+      system = {
+        ..._german,
+        'groupSizes': [3, 2],
+      };
+      await systemAnnounces();
+
+      expect(sizes, [
+        [3],
+        [3, 2],
+      ]);
+    });
+
+    test('of the group sizes are reported when the sizes change', () async {
+      final sizes = <GroupSizes?>[];
+      final subscription = _LocaleOf(
+        follower,
+      ).select((settings) => settings.groupSizes).listen(sizes.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue();
+
+      // Each read brings new group sizes, here the same ones.
+      system = _germanWithDots;
+      await systemAnnounces();
+      system = {
+        ..._german,
+        'groupSizes': [3, 2],
+      };
+      await systemAnnounces();
+
+      expect(sizes, const [
+        GroupSizes([3]),
+        GroupSizes([3, 2]),
+      ]);
+    });
+
+    test('of several values in a record are reported when one of them '
+        'changes', () async {
+      final pairs = <(String?, GroupSizes?)>[];
+      final subscription = _LocaleOf(follower)
+          .select((settings) => (settings.systemLanguage, settings.groupSizes))
+          .listen(pairs.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue();
+
+      // Neither value changes here: the record's group sizes are new ones
+      // with the same sizes.
+      system = _germanWithDots;
+      await systemAnnounces();
+      system = {
+        ..._german,
+        'groupSizes': [3, 2],
+      };
+      await systemAnnounces();
+
+      expect(pairs, const [
+        ('de', GroupSizes([3])),
+        ('de', GroupSizes([3, 2])),
+      ]);
+    });
   });
 
   group('a read', () {
@@ -719,22 +790,25 @@ void main() {
             systemLanguage: 'de',
             decimalSeparator: ',',
             groupingSeparator: '.',
-            groupSizes: [3, 2],
+            groupSizes: GroupSizes([3, 2]),
           ),
         ),
       );
     });
 
     test('compare their group sizes by value', () {
-      final settings = LocaleSettings(groupSizes: [3, 2].toList());
+      final settings = LocaleSettings(groupSizes: GroupSizes([3, 2].toList()));
 
-      expect(settings, const LocaleSettings(groupSizes: [3, 2]));
+      expect(settings, const LocaleSettings(groupSizes: GroupSizes([3, 2])));
       expect(
         settings.hashCode,
-        const LocaleSettings(groupSizes: [3, 2]).hashCode,
+        const LocaleSettings(groupSizes: GroupSizes([3, 2])).hashCode,
       );
       expect(settings, isNot(const LocaleSettings()));
-      expect(settings, isNot(const LocaleSettings(groupSizes: [3])));
+      expect(
+        settings,
+        isNot(const LocaleSettings(groupSizes: GroupSizes([3]))),
+      );
     });
   });
 
@@ -752,6 +826,41 @@ void main() {
 
     test('can\'t be changed once read', () {
       expect(() => shortestGroupSizes([3, 2]).add(2), throwsUnsupportedError);
+    });
+
+    test('are equal when their sizes are', () {
+      final sizes = GroupSizes([3, 2].toList());
+
+      // Asked with ==, as `expect` would also take two lists for equal.
+      expect(sizes == const GroupSizes([3, 2]), isTrue);
+      expect(sizes.hashCode, const GroupSizes([3, 2]).hashCode);
+      expect(sizes == const GroupSizes([3]), isFalse);
+      expect(sizes == const GroupSizes([2, 3]), isFalse);
+      expect(sizes == const GroupSizes([3, 2, 2]), isFalse);
+      expect((',', sizes) == (',', const GroupSizes([3, 2])), isTrue);
+      expect({sizes}.contains(const GroupSizes([3, 2])), isTrue);
+    });
+
+    test('are read as a list is', () {
+      const sizes = GroupSizes([3, 2]);
+
+      expect(sizes[0], 3);
+      expect(sizes[1], 2);
+      expect(sizes.length, 2);
+      expect([for (final size in sizes) size], [3, 2]);
+      expect('$sizes', '[3, 2]');
+      expect(const GroupSizes([]), isEmpty);
+      expect('${const GroupSizes([])}', '[]');
+    });
+
+    test('of the settings are in their shortest form', () {
+      expect(
+        settingsOf(groupSizes: [3, 2, 2]).groupSizes ==
+            const GroupSizes([3, 2]),
+        isTrue,
+      );
+      expect(settingsOf(groupSizes: [0]).groupSizes, isEmpty);
+      expect(settingsOf().groupSizes, isNull);
     });
 
     test('are read from ICU\'s two sizes', () {
