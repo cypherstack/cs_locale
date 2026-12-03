@@ -52,7 +52,7 @@ void main() {
 
     expect(lateErrors, isEmpty);
     expect(late, [_german]);
-    expect(asked, ['watch']);
+    expect(asked, ['unwatch', 'watch']);
 
     // The system is followed now, for the early listener too.
     system = _american;

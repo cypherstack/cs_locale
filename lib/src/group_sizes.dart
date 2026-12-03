@@ -36,6 +36,10 @@ final class GroupSizes extends Iterable<int> {
   @override
   int get hashCode => Object.hashAll(_sizes);
 
+  /// These sizes as the JSON list callers received before `GroupSizes` was
+  /// introduced.
+  List<int> toJson() => List.unmodifiable(_sizes);
+
   @override
   String toString() => '$_sizes';
 }

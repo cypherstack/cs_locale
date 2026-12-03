@@ -21,15 +21,21 @@ LocaleSettings settingsOf({
   final regionCode = nonEmpty(region);
   final systemLanguageCode = nonEmpty(systemLanguage);
   final sizes = groupSizes == null ? null : shortestGroupSizes(groupSizes);
+  final locale = languageCode == null
+      ? null
+      : Locale.fromSubtags(
+          languageCode: languageCode,
+          scriptCode: nonEmpty(script),
+          countryCode: regionCode,
+        );
+  final normalizedRegion =
+      locale?.countryCode ??
+      (regionCode == null
+          ? null
+          : Locale.fromSubtags(countryCode: regionCode).countryCode);
   return LocaleSettings(
-    locale: languageCode == null
-        ? null
-        : Locale.fromSubtags(
-            languageCode: languageCode,
-            scriptCode: nonEmpty(script),
-            countryCode: regionCode,
-          ),
-    region: regionCode,
+    locale: locale,
+    region: normalizedRegion,
     // Locale brings a retired language code up to date, like Java's `in`
     // for Indonesian, as it does for the locale's own language.
     systemLanguage: systemLanguageCode == null

@@ -49,6 +49,7 @@ final class SettingsFollower {
 
   /// How many reads were started, and which of them is still under way.
   int _reads = 0;
+  int _applied = 0;
   int? _reading;
 
   Future<void> _join(MultiStreamController<LocaleSettings> listener) async {
@@ -121,8 +122,9 @@ final class SettingsFollower {
 
   void _unfollow() {
     _sessions++;
-    // What a read under way brings back is no longer wanted.
-    _reads++;
+    // What a read under way brings back is no longer wanted. Mark this
+    // boundary as applied so that an older read cannot cross it.
+    _applied = ++_reads;
     _known = null;
     _following = false;
     _starting = null;
@@ -183,11 +185,12 @@ final class SettingsFollower {
         _reading = null;
       }
     }
-    // Reads can overlap, and only the one started last tells how things
-    // are now.
-    if (read != _reads) {
+    // Reads can overlap. Keep the newest successful answer seen so far: a
+    // later failure does not make an earlier successful answer worthless.
+    if (read <= _applied) {
       return;
     }
+    _applied = read;
     final changed = settings != _known;
     _known = settings;
     for (final listener in [...changed ? _listeners : _unseeded]) {

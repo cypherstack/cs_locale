@@ -1,3 +1,14 @@
+## Unreleased
+
+* A successful read is no longer discarded when a later, overlapping read
+  fails.
+* `GroupSizes` can be encoded as JSON again.
+* `select` accepts an `equals` callback for values that contain collections.
+* Native announcements made while nobody listens are discarded instead of
+  being replayed to the next listener, including across a Dart hot restart.
+* Retired region codes are normalized consistently in `region` and `locale`.
+* Invalid multibyte separators are handled safely on 32-bit Linux too.
+
 ## 0.1.0
 
 * Breaking: `groupSizes` is a `GroupSizes` instead of a `List<int>`. It is
