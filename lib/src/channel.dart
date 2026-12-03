@@ -6,6 +6,11 @@ const channel = MethodChannel('cs_locale');
 
 final _watchers = <void Function()>{};
 
+/// Whether a handler is installed and the native side has been reset after a
+/// Dart restart. Until then, buffered announcements are ignored.
+bool _prepared = false;
+Future<void>? _preparing;
+
 /// The native side being asked to watch, while there are watchers.
 Future<void>? _asked;
 
@@ -34,14 +39,44 @@ Future<void> watch(void Function() onChange) {
 }
 
 Future<void> _ask() async {
+  await _prepare();
+  // Every watcher may have left while the startup reset was under way.
+  if (_watchers.isEmpty) {
+    return;
+  }
+  await channel.invokeMethod<void>('watch');
+}
+
+Future<void> _prepare() {
+  if (_prepared) {
+    return Future.value();
+  }
+  final underWay = _preparing;
+  if (underWay != null) {
+    return underWay;
+  }
+  late final Future<void> preparing;
+  preparing = _reset().onError<Object>((error, stackTrace) {
+    if (identical(_preparing, preparing)) {
+      _preparing = null;
+    }
+    return Future.error(error, stackTrace);
+  });
+  return _preparing = preparing;
+}
+
+Future<void> _reset() async {
   channel.setMethodCallHandler((call) async {
-    if (call.method == 'changed') {
+    if (_prepared && call.method == 'changed') {
       for (final onChange in [..._watchers]) {
         onChange();
       }
     }
   });
-  await channel.invokeMethod<void>('watch');
+  // A native plugin can survive a Dart hot restart. Stop its old watch before
+  // accepting announcements for this isolate.
+  await channel.invokeMethod<void>('unwatch');
+  _prepared = true;
 }
 
 /// Ends [watch] for [onChange].
@@ -50,6 +85,6 @@ Future<void> unwatch(void Function() onChange) async {
     return;
   }
   _asked = null;
-  channel.setMethodCallHandler(null);
+  await _prepare();
   await channel.invokeMethod<void>('unwatch');
 }

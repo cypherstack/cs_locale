@@ -208,8 +208,9 @@ String? _text(Pointer<Uint8> text) {
   final characters = calloc<Uint32>(longest);
   try {
     final length = _toWide(characters, text, longest);
-    // (size_t) -1, for bytes that aren't characters.
-    if (length < 0) {
+    // (size_t) -1, for bytes that aren't characters. Dart sees it as -1 on
+    // 64-bit Linux and as the positive UINT32_MAX on 32-bit Linux.
+    if (length < 0 || length > longest) {
       return null;
     }
     return String.fromCharCodes(characters.asTypedList(length));

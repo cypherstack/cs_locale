@@ -23,19 +23,22 @@ void main() {
 
   test('macOS reports the region and first language that are set', () async {
     final settings = await const CsLocale().current();
+    final languagePreference = _preference('AppleLanguages');
+    final localePreference = _preference('AppleLocale');
+    if (languagePreference == null || localePreference == null) {
+      markTestSkipped('The global language or locale preference is not set');
+      return;
+    }
 
     // Printed like `(\n    "en-CA",\n    "de-DE"\n)`.
     final languages = RegExp(
       '[A-Za-z][A-Za-z0-9-]*',
-    ).allMatches(_preference('AppleLanguages')!).map((match) => match[0]!);
+    ).allMatches(languagePreference).map((match) => match[0]!);
     expect(
       settings.systemLanguage,
       parseLocaleName(languages.first)!.languageCode,
     );
-    expect(
-      settings.region,
-      parseLocaleName(_preference('AppleLocale')!)!.countryCode,
-    );
+    expect(settings.region, parseLocaleName(localePreference)!.countryCode);
     expect(settings.appLanguage, isNotEmpty);
     expect(settings.locale!.countryCode, settings.region);
   });

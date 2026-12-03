@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cs_locale/cs_locale.dart';
 import 'package:cs_locale/src/android.dart' as android;
@@ -6,6 +7,7 @@ import 'package:cs_locale/src/assemble.dart';
 import 'package:cs_locale/src/channel.dart';
 import 'package:cs_locale/src/follower.dart';
 import 'package:cs_locale/src/source.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -471,6 +473,34 @@ void main() {
       ]);
     });
 
+    test('can compare a collection nested in another value', () async {
+      final values = <(String?, List<int>?)>[];
+      final subscription = _LocaleOf(follower)
+          .select(
+            (settings) =>
+                (settings.systemLanguage, settings.groupSizes?.toList()),
+            equals: (previous, next) =>
+                previous.$1 == next.$1 && listEquals(previous.$2, next.$2),
+          )
+          .listen(values.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue();
+
+      system = _germanWithDots;
+      await systemAnnounces();
+      system = {
+        ..._german,
+        'groupSizes': [3, 2],
+      };
+      await systemAnnounces();
+
+      expect(values, hasLength(2));
+      expect(values[0].$1, 'de');
+      expect(values[0].$2, [3]);
+      expect(values[1].$1, 'de');
+      expect(values[1].$2, [3, 2]);
+    });
+
     test('of the group sizes are reported when the sizes change', () async {
       final sizes = <GroupSizes?>[];
       final subscription = _LocaleOf(
@@ -612,6 +642,24 @@ void main() {
 
       expect(reported, [_americanSettings]);
       expect(errors, isEmpty);
+    });
+
+    test('succeeds after a later overlapping read fails', () async {
+      final answers = [Completer<Object?>(), Completer<Object?>()];
+      var reads = 0;
+      useAndroid(read: () => answers[reads++].future);
+      listen();
+      await pumpEventQueue();
+      await systemAnnounces();
+      expect(reads, 2);
+
+      answers[1].completeError(PlatformException(code: 'unavailable'));
+      await pumpEventQueue();
+      answers[0].complete(_german);
+      await pumpEventQueue();
+
+      expect(errors.single, isA<PlatformException>());
+      expect(reported, [_germanSettings]);
     });
   });
 
@@ -768,6 +816,13 @@ void main() {
       expect(settings, isNot(const LocaleSettings()));
     });
 
+    test('normalize a retired region consistently', () {
+      final settings = settingsOf(language: 'de', region: 'DD');
+
+      expect(settings.locale, const Locale('de', 'DE'));
+      expect(settings.region, 'DE');
+    });
+
     test('differ by each value', () {
       expect(_germanSettings, isNot(_americanSettings));
       expect(
@@ -853,6 +908,10 @@ void main() {
       expect('${const GroupSizes([])}', '[]');
     });
 
+    test('are encoded as a JSON list', () {
+      expect(jsonEncode(const GroupSizes([3, 2])), '[3,2]');
+    });
+
     test('of the settings are in their shortest form', () {
       expect(
         settingsOf(groupSizes: [3, 2, 2]).groupSizes ==
@@ -890,11 +949,33 @@ void main() {
   group('the native side', () {
     setUp(useAndroid);
 
+    test('clears announcements buffered before its first watch', () async {
+      binding.channelBuffers.push(
+        channel.name,
+        channel.codec.encodeMethodCall(const MethodCall('changed')),
+        (_) {},
+      );
+      await pumpEventQueue();
+      var announced = 0;
+      void onChange() => announced++;
+      addTearDown(() => unwatch(onChange));
+
+      await watch(onChange);
+      await pumpEventQueue();
+
+      expect(announced, 0);
+      // The full suite may already have prepared the process; this test on its
+      // own observes the startup reset too.
+      expect(asked, anyOf(equals(['watch']), equals(['unwatch', 'watch'])));
+    });
+
     test('passes its announcement on until stopped', () async {
       var announced = 0;
       void onChange() => announced++;
 
-      await watch(onChange);
+      final watching = watch(onChange);
+      addTearDown(() => unwatch(onChange));
+      await watching;
       await systemAnnounces();
       await unwatch(onChange);
       await systemAnnounces();
@@ -903,14 +984,38 @@ void main() {
       expect(asked, ['watch', 'unwatch']);
     });
 
+    test('does not replay an announcement made while stopped', () async {
+      var announced = 0;
+      void onChange() => announced++;
+      addTearDown(() => unwatch(onChange));
+
+      await watch(onChange);
+      await systemAnnounces();
+      await unwatch(onChange);
+      binding.channelBuffers.push(
+        channel.name,
+        channel.codec.encodeMethodCall(const MethodCall('changed')),
+        (_) {},
+      );
+      await pumpEventQueue();
+      await watch(onChange);
+      await pumpEventQueue();
+
+      expect(announced, 1);
+    });
+
     test('watches from the first to join until the last leaves', () async {
       var first = 0;
       var second = 0;
       void onFirst() => first++;
       void onSecond() => second++;
 
-      await watch(onFirst);
-      await watch(onSecond);
+      final watchingFirst = watch(onFirst);
+      addTearDown(() => unwatch(onFirst));
+      await watchingFirst;
+      final watchingSecond = watch(onSecond);
+      addTearDown(() => unwatch(onSecond));
+      await watchingSecond;
       await systemAnnounces();
       await unwatch(onSecond);
       await systemAnnounces();
@@ -941,6 +1046,7 @@ void main() {
       // The first ask is still unanswered when its watcher leaves and joins
       // again, which asks a second time.
       final first = watch(onFirst);
+      addTearDown(() => unwatch(onFirst));
       await pumpEventQueue();
       await unwatch(onFirst);
       final second = watch(onFirst);
@@ -951,6 +1057,7 @@ void main() {
       await second;
 
       final third = watch(onSecond);
+      addTearDown(() => unwatch(onSecond));
       await pumpEventQueue();
       expect(asked, ['watch', 'unwatch', 'watch']);
 
